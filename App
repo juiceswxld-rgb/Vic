@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReportForge — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0c0c0a;--surface:#141412;--surface2:#1c1c19;--border:#2a2a24;
+  --gold:#c9a84c;--gold-dim:rgba(201,168,76,0.12);--gold-border:rgba(201,168,76,0.25);
+  --text:#f0efe8;--muted:#8a8878;--success:#6fcf97;--error:#eb5757;--blue:#7a9ee8;
+  --radius:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:14px;display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:240px;flex-shrink:0;border-right:1px solid var(–border);background:var(–surface);padding:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.sidebar-logo{padding:22px 20px 18px;border-bottom:1px solid var(–border)}
+.sidebar-logo a{font-family:‘Instrument Serif’,serif;font-size:22px;color:var(–text);text-decoration:none}
+.sidebar-logo a em{color:var(–gold);font-style:italic}
+.plan-badge{font-size:10px;font-family:‘DM Mono’,monospace;background:var(–gold-dim);border:1px solid var(–gold-border);color:var(–gold);padding:2px 8px;border-radius:4px;margin-left:8px;vertical-align:middle}
+
+.sidebar-nav{flex:1;padding:16px 10px;overflow-y:auto}
+.nav-section{margin-bottom:24px}
+.nav-section-label{font-size:10px;font-family:‘DM Mono’,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(–muted);padding:0 10px;margin-bottom:8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;transition:all 0.15s;color:var(–muted);font-size:13.5px;font-weight:500;text-decoration:none;margin-bottom:1px;border:1px solid transparent}
+.nav-item:hover{background:var(–surface2);color:var(–text)}
+.nav-item.active{background:var(–gold-dim);color:var(–gold);border-color:var(–gold-border)}
+.nav-item .ni{width:18px;text-align:center;font-size:15px}
+.nav-item .badge{margin-left:auto;background:var(–surface2);font-family:‘DM Mono’,monospace;font-size:10px;padding:1px 7px;border-radius:10px}
+.nav-item.active .badge{background:var(–gold-dim);color:var(–gold)}
+
+.sidebar-footer{padding:16px;border-top:1px solid var(–border)}
+.user-row{display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(–gold),#f0c060);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(–bg);flex-shrink:0}
+.user-name{font-size:13px;font-weight:600}
+.user-plan{font-size:11px;color:var(–muted);font-family:‘DM Mono’,monospace}
+.user-menu{margin-left:auto;color:var(–muted);cursor:pointer;font-size:18px}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto}
+.topbar{padding:0 32px;height:58px;border-bottom:1px solid var(–border);display:flex;align-items:center;justify-content:space-between;background:var(–surface);position:sticky;top:0;z-index:10}
+.topbar-title{font-size:15px;font-weight:700}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+
+.content{padding:28px 32px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;border:1px solid var(–border);cursor:pointer;font-family:‘Syne’,sans-serif;font-size:13px;font-weight:600;transition:all 0.15s;background:transparent;color:var(–text)}
+.btn:hover{background:var(–surface2)}
+.btn-gold{background:var(–gold);color:var(–bg);border-color:var(–gold)}
+.btn-gold:hover{background:#dbb85c;border-color:#dbb85c;transform:translateY(-1px);box-shadow:0 4px 16px rgba(201,168,76,0.25)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-icon{padding:8px;aspect-ratio:1}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat{background:var(–surface);border:1px solid var(–border);border-radius:var(–radius);padding:20px;transition:border-color 0.2s;cursor:default}
+.stat:hover{border-color:var(–gold-border)}
+.stat-label{font-size:11px;font-family:‘DM Mono’,monospace;text-transform:uppercase;letter-spacing:0.5px;color:var(–muted);margin-bottom:10px}
+.stat-val{font-family:‘Instrument Serif’,serif;font-size:32px;line-height:1;margin-bottom:6px}
+.stat-change{font-size:11px;font-family:‘DM Mono’,monospace}
+.up{color:var(–success)}.down{color:var(–error)}
+
+/* ── SECTION CARD ── */
+.card{background:var(–surface);border:1px solid var(–border);border-radius:var(–radius);margin-bottom:20px;overflow:hidden}
+.card-header{padding:16px 20px;border-bottom:1px solid var(–border);display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.015)}
+.card-title{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-title .dot{width:7px;height:7px;border-radius:50%;background:var(–gold)}
+.card-body{padding:20px}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(–surface2);border-radius:8px;padding:3px;width:fit-content;margin-bottom:22px}
+.tab{padding:7px 18px;border-radius:6px;cursor:pointer;font-size:13px;color:var(–muted);transition:all 0.15s;font-weight:500;border:none;background:transparent;font-family:‘Syne’,sans-serif}
+.tab.active{background:var(–surface);color:var(–text);box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+
+/* ── FORMS ── */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:10px;font-family:‘DM Mono’,monospace;letter-spacing:1px;text-transform:uppercase;color:var(–muted)}
+.field input,.field select,.field textarea{background:var(–surface2);border:1px solid var(–border);border-radius:8px;padding:10px 13px;color:var(–text);font-family:‘Syne’,sans-serif;font-size:13.5px;outline:none;transition:border-color 0.15s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(–gold-border)}
+.field select option{background:var(–surface2)}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5;font-weight:400}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{grid-template-columns:1fr 1fr 1fr}
+
+/* ── METRICS LIST ── */
+.metric-row{display:grid;grid-template-columns:32px 1fr 130px 90px 50px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.metric-row:last-child{border-bottom:none}
+.drag-handle{color:var(–muted);cursor:grab;text-align:center;font-size:14px;user-select:none}
+.metric-name{font-size:13px;font-weight:600}
+.metric-desc{font-size:11px;color:var(–muted);font-family:‘DM Mono’,monospace;margin-top:2px}
+.metric-val{font-family:‘DM Mono’,monospace;font-size:12px}
+
+/* ── TOGGLE ── */
+.toggle{position:relative;width:34px;height:19px;display:inline-block;cursor:pointer;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(–surface2);border-radius:19px;border:1px solid var(–border);transition:0.2s}
+.toggle-slider::before{content:’’;position:absolute;height:13px;width:13px;left:2px;top:2px;background:var(–muted);border-radius:50%;transition:0.2s}
+.toggle input:checked+.toggle-slider{background:var(–gold-dim);border-color:var(–gold)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(15px);background:var(–gold)}
+
+/* ── STATUS PILL ── */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:10px;font-family:‘DM Mono’,monospace}
+.pill::before{content:’’;width:5px;height:5px;border-radius:50%}
+.pill-green{background:rgba(111,207,151,0.1);color:var(–success);border:1px solid rgba(111,207,151,0.2)}
+.pill-green::before{background:var(–success)}
+.pill-blue{background:rgba(122,158,232,0.1);color:var(–blue);border:1px solid rgba(122,158,232,0.2)}
+.pill-blue::before{background:var(–blue)}
+.pill-gold{background:var(–gold-dim);color:var(–gold);border:1px solid var(–gold-border)}
+.pill-gold::before{background:var(–gold);animation:pulse 2s infinite}
+.pill-muted{background:var(–surface2);color:var(–muted);border:1px solid var(–border)}
+.pill-muted::before{background:var(–muted)}
+
+/* ── AI SUMMARY BOX ── */
+.ai-box{background:var(–surface2);border:1px solid var(–gold-border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
+.ai-box::before{content:’’;position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(–gold),transparent)}
+.ai-label{font-size:10px;font-family:‘DM Mono’,monospace;color:var(–gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.ai-text{font-size:13.5px;line-height:1.7;color:var(–text);font-weight:400}
+.ai-text.loading{color:var(–muted);font-style:italic}
+.ai-cursor{display:inline-block;width:2px;height:14px;background:var(–gold);margin-left:2px;animation:blink 0.8s step-end infinite;vertical-align:middle}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ── INTEGRATION CARDS ── */
+.integration-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.int-card{background:var(–surface2);border:1px solid var(–border);border-radius:10px;padding:16px 18px;display:flex;align-items:center;gap:14px;transition:all 0.2s}
+.int-card.connected{border-color:rgba(111,207,151,0.25)}
+.int-card:hover{border-color:var(–gold-border)}
+.int-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.int-name{font-size:14px;font-weight:600}
+.int-sub{font-size:11px;color:var(–muted);font-family:‘DM Mono’,monospace;margin-top:2px}
+.int-action{margin-left:auto}
+.btn-connect{background:transparent;border:1px solid var(–border);color:var(–muted);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:‘DM Mono’,monospace;transition:all 0.2s}
+.btn-connect:hover{border-color:var(–gold);color:var(–gold)}
+.btn-connect.connected{border-color:rgba(111,207,151,0.3);color:var(–success);background:rgba(111,207,151,0.06)}
+
+/* ── TABLE ── */
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font-size:10px;font-family:‘DM Mono’,monospace;letter-spacing:1px;text-transform:uppercase;color:var(–muted);padding:9px 14px;border-bottom:1px solid var(–border)}
+.table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px}
+.table tr:last-child td{border-bottom:none}
+.table tr:hover td{background:rgba(255,255,255,0.015)}
+.table td .sub{font-size:10px;color:var(–muted);font-family:‘DM Mono’,monospace;margin-top:2px}
+
+/* ── PROGRESS ── */
+.progress{background:var(–surface2);border-radius:4px;height:4px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(–gold),var(–blue));border-radius:4px;transition:width 0.8s ease}
+
+/* ── GENERATE FLOW ── */
+.generate-bar{display:flex;align-items:center;justify-content:space-between;background:var(–gold-dim);border:1px solid var(–gold-border);border-radius:10px;padding:16px 20px;margin-top:20px}
+.generate-info{font-size:13px}
+.generate-info strong{font-size:15px;display:block;margin-bottom:2px}
+.generate-info span{color:var(–muted);font-family:‘DM Mono’,monospace;font-size:11px}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(–surface);border:1px solid var(–border);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:999;box-shadow:0 10px 40px rgba(0,0,0,0.5);transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);max-width:340px;font-size:13px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{font-size:20px;flex-shrink:0}
+.toast-body .toast-title{font-weight:700;margin-bottom:2px}
+.toast-body .toast-sub{color:var(–muted);font-size:11px;font-family:‘DM Mono’,monospace}
+
+/* ── PDF MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(–surface);border:1px solid var(–border);border-radius:16px;padding:32px;max-width:680px;width:92%;transform:translateY(16px);transition:transform 0.2s;box-shadow:0 40px 100px rgba(0,0,0,0.6);overflow-y:auto;max-height:90vh}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-title{font-family:‘Instrument Serif’,serif;font-size:24px;margin-bottom:4px}
+.modal-sub{color:var(–muted);font-size:13px;margin-bottom:24px}
+
+/* ── REPORT PREVIEW PDF STYLE ── */
+.pdf-preview{background:#fff;color:#111;border-radius:10px;overflow:hidden;font-family:‘Syne’,sans-serif;font-size:11px}
+.pdf-header{background:linear-gradient(135deg,#0c0c0a 0%,#1c1c14 100%);padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+.pdf-logo{font-family:‘Instrument Serif’,serif;color:#c9a84c;font-size:20px}
+.pdf-meta{text-align:right;color:rgba(255,255,255,0.4);font-size:9px;line-height:1.6}
+.pdf-meta strong{color:rgba(255,255,255,0.9);display:block;font-size:12px}
+.pdf-body{padding:20px 24px}
+.pdf-client{font-size:22px;font-weight:800;font-family:‘Instrument Serif’,serif;margin-bottom:3px}
+.pdf-period{color:#888;font-size:9px;font-family:‘DM Mono’,monospace;letter-spacing:1px;margin-bottom:18px}
+.pdf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.pdf-kpi{background:#f8f7f4;border-radius:7px;padding:11px;border-left:3px solid #c9a84c}
+.pdf-kpi .val{font-size:19px;font-weight:700;font-family:‘Instrument Serif’,serif}
+.pdf-kpi .lbl{font-size:8px;color:#888;font-family:‘DM Mono’,monospace;text-transform:uppercase;margin-top:2px}
+.pdf-kpi .chg{font-size:9px;color:#27ae60;font-family:‘DM Mono’,monospace}
+.pdf-sectionlabel{font-size:9px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:1.5px;font-family:‘DM Mono’,monospace;border-bottom:1px solid #eee;padding-bottom:6px;margin-bottom:12px}
+.pdf-summary{font-size:11px;line-height:1.6;color:#333;background:#f8f7f4;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.pdf-bars{display:flex;align-items:flex-end;gap:3px;height:60px;margin-bottom:18px;background:#f8f7f4;border-radius:8px;padding:6px}
+.pdf-bar{flex:1;border-radius:2px 2px 0 0;min-height:4px}
+.pdf-footer{background:#0c0c0a;padding:10px 24px;display:flex;justify-content:space-between}
+.pdf-footer-txt{color:rgba(255,255,255,0.3);font-size:8px;font-family:‘DM Mono’,monospace}
+.pdf-footer-brand{color:#c9a84c;font-family:‘Instrument Serif’,serif;font-size:13px}
+
+/* ── SETTINGS INTEGRATION ── */
+.api-field{display:flex;gap:10px;margin-bottom:14px;align-items:flex-end}
+.api-field .field{flex:1}
+.api-key-input{font-family:‘DM Mono’,monospace!important;font-size:12px!important}
+.api-status{font-size:11px;font-family:‘DM Mono’,monospace;margin-top:6px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.content>*{animation:fadeUp 0.35s ease both}
+</style>
+
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html">Report<em>Forge</em></a><span class="plan-badge">AGENCY</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item active" onclick="showView('dashboard',this)"><span class="ni">⚡</span> Dashboard</a>
+      <a class="nav-item" onclick="showView('builder',this)"><span class="ni">🛠</span> Report Builder</a>
+      <a class="nav-item" onclick="showView('history',this)"><span class="ni">📄</span> Reports <span class="badge">24</span></a>
+      <a class="nav-item" onclick="showView('schedule',this)"><span class="ni">🗓</span> Automations <span class="badge">5</span></a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Data</div>
+      <a class="nav-item" onclick="showView('integrations',this)"><span class="ni">🔌</span> Integrations</a>
+      <a class="nav-item" onclick="showView('clients',this)"><span class="ni">👥</span> Clients <span class="badge">5</span></a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Account</div>
+      <a class="nav-item" onclick="showView('settings',this)"><span class="ni">⚙️</span> Settings</a>
+      <a class="nav-item" onclick="showView('billing',this)"><span class="ni">💳</span> Billing</a>
+      <a class="nav-item" href="index.html"><span class="ni">🏠</span> Landing Page</a>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-avatar">JD</div>
+      <div><div class="user-name">Jane Doe</div><div class="user-plan">Agency Plan</div></div>
+      <div class="user-menu" onclick="showToast('⚙️','Account settings','Opening preferences')">⋯</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbarTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm" onclick="showToast('🔔','No new alerts','All systems running')">🔔</button>
+      <button class="btn btn-gold" onclick="showView('builder',null);openGenerateModal()">⚡ Generate Report</button>
+    </div>
+  </div>
+
+  <div class="content" id="mainContent">
+
+```
+<!-- ══════════════════════════════════════════════
+     VIEW: DASHBOARD
+══════════════════════════════════════════════ -->
+<div id="view-dashboard">
+  <div class="stats-row">
+    <div class="stat"><div class="stat-label">Reports This Month</div><div class="stat-val" style="color:var(--gold)">24</div><div class="stat-change up">↑ 20% vs last month</div></div>
+    <div class="stat"><div class="stat-label">Avg Open Rate</div><div class="stat-val" style="color:var(--blue)">94%</div><div class="stat-change up">↑ 6% vs industry</div></div>
+    <div class="stat"><div class="stat-label">Active Clients</div><div class="stat-val">5</div><div class="stat-change up">+2 this quarter</div></div>
+    <div class="stat"><div class="stat-label">Hours Saved</div><div class="stat-val" style="color:var(--success)">38h</div><div class="stat-change up">This month</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot"></div>Recent Reports</div><button class="btn btn-sm" onclick="showView('history',null)">View all</button></div>
+      <table class="table">
+        <thead><tr><th>Client</th><th>Period</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Acme Corp<div class="sub">sarah@acme.com</div></td><td>Mar 2025</td><td><span class="pill pill-green">Sent</span></td></tr>
+          <tr><td>TechStart Inc<div class="sub">hello@techstart.co</div></td><td>Mar Wk3</td><td><span class="pill pill-green">Sent</span></td></tr>
+          <tr><td>Bloom Studio<div class="sub">info@bloomstudio.io</div></td><td>Mar 2025</td><td><span class="pill pill-gold">Scheduled</span></td></tr>
+          <tr><td>Summit Brands<div class="sub">cmo@summit.co</div></td><td>Mar 2025</td><td><span class="pill pill-muted">Draft</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--blue)"></div>Integrations Status</div><button class="btn btn-sm" onclick="showView('integrations',null)">Manage</button></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface2);border-radius:8px;border:1px solid rgba(111,207,151,0.15)">
+          <span style="font-size:18px">📈</span><div style="flex:1"><div style="font-size:13px;font-weight:600">Google Analytics</div><div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Last sync: 2 hrs ago</div></div><span class="pill pill-green">Live</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface2);border-radius:8px;border:1px solid rgba(111,207,151,0.15)">
+          <span style="font-size:18px">🎯</span><div style="flex:1"><div style="font-size:13px;font-weight:600">Google Ads</div><div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Last sync: 2 hrs ago</div></div><span class="pill pill-green">Live</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface2);border-radius:8px;border:1px solid rgba(111,207,151,0.15)">
+          <span style="font-size:18px">📘</span><div style="flex:1"><div style="font-size:13px;font-weight:600">Meta Ads</div><div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Last sync: 4 hrs ago</div></div><span class="pill pill-green">Live</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface2);border-radius:8px">
+          <span style="font-size:18px">✉️</span><div style="flex:1"><div style="font-size:13px;font-weight:600">Mailchimp</div><div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Not connected</div></div><button class="btn-connect" onclick="showView('integrations',null)">Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--success)"></div>Upcoming Automated Reports</div></div>
+    <table class="table">
+      <thead><tr><th>Client</th><th>Scheduled For</th><th>Template</th><th>Integrations</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Acme Corp</td><td>Apr 1, 2025 · 9:00am<div class="sub">Monthly</div></td><td>Executive Summary</td><td>GA4 · Google Ads · Meta</td><td><span class="pill pill-gold">Scheduled</span></td><td><button class="btn btn-sm" onclick="openGenerateModal()">Preview</button></td></tr>
+        <tr><td>TechStart Inc</td><td>Mar 31, 2025 · 8:00am<div class="sub">Weekly</div></td><td>Quick Snapshot</td><td>GA4 · Mailchimp</td><td><span class="pill pill-gold">Scheduled</span></td><td><button class="btn btn-sm" onclick="openGenerateModal()">Preview</button></td></tr>
+        <tr><td>Bloom Studio</td><td>Apr 1, 2025 · 9:00am<div class="sub">Monthly</div></td><td>Full Performance</td><td>GA4 · Meta</td><td><span class="pill pill-blue">Building</span></td><td><button class="btn btn-sm" onclick="openGenerateModal()">Preview</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: REPORT BUILDER
+══════════════════════════════════════════════ -->
+<div id="view-builder" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px">
+    <div>
+      <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Report <em style="color:var(--gold);font-style:italic">Builder</em></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">Configure, generate, and send client reports</div>
+    </div>
+    <button class="btn btn-gold" onclick="openGenerateModal()">⚡ Generate & Send Report</button>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>Report Configuration</div></div>
+    <div class="card-body">
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="field"><label>Client</label>
+          <select id="b_client"><option>Acme Corp</option><option>TechStart Inc</option><option>Bloom Studio</option><option>Nexus Digital</option><option>Summit Brands</option></select></div>
+        <div class="field"><label>Report Period</label>
+          <select><option>March 2025 (Monthly)</option><option>Q1 2025 (Quarterly)</option><option>Feb 2025 (Monthly)</option><option>Custom Range</option></select></div>
+        <div class="field"><label>Template</label>
+          <select><option>Executive Summary</option><option>Full Performance Report</option><option>Quick Snapshot</option><option>Custom</option></select></div>
+        <div class="field"><label>Delivery</label>
+          <select><option>PDF + Email</option><option>PDF Only</option><option>HTML Dashboard</option></select></div>
+      </div>
+      <div class="field"><label>Recipient Email(s)</label>
+        <input type="text" value="sarah@acme.com" placeholder="Comma-separated emails"></div>
+    </div>
+  </div>
+
+  <!-- AI SUMMARY -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><div class="dot" style="background:#7a9ee8"></div>AI Executive Summary</div>
+      <button class="btn btn-sm" onclick="generateAISummary()" id="aiBtn">🤖 Generate with Claude</button>
+    </div>
+    <div class="card-body">
+      <div class="ai-box">
+        <div class="ai-label">🤖 Claude AI · Executive Summary</div>
+        <div class="ai-text" id="aiSummaryText">Click "Generate with Claude" to automatically write a professional executive summary based on this client's data.</div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="field"><label>Custom Notes (optional — Claude will incorporate these)</label>
+          <textarea id="customNotes" placeholder="E.g. 'Highlight the new landing page test results, and note we're launching a new campaign in April...'"></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--success)"></div>Metrics to Include</div></div>
+    <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">Organic Traffic</div><div class="metric-desc">Sessions from organic search</div></div><div><span class="pill pill-green">Enabled</span></div><div class="metric-val up">↑ 34%</div><label class="toggle"><input type="checkbox" checked onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">Conversions & Leads</div><div class="metric-desc">Goal completions, form fills</div></div><div><span class="pill pill-green">Enabled</span></div><div class="metric-val up">↑ 12%</div><label class="toggle"><input type="checkbox" checked onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">PPC Performance</div><div class="metric-desc">Clicks, CPC, ROAS</div></div><div><span class="pill pill-green">Enabled</span></div><div class="metric-val up">↑ 23%</div><label class="toggle"><input type="checkbox" checked onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">Keyword Rankings</div><div class="metric-desc">Position tracking, top movers</div></div><div><span class="pill pill-muted">Disabled</span></div><div class="metric-val" style="color:var(--muted)">–</div><label class="toggle"><input type="checkbox" onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">Social Engagement</div><div class="metric-desc">Reach, likes, shares, CTR</div></div><div><span class="pill pill-muted">Disabled</span></div><div class="metric-val down">↓ 3%</div><label class="toggle"><input type="checkbox" onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+      <div class="metric-row"><div class="drag-handle">⠿</div><div><div class="metric-name">Email Campaigns</div><div class="metric-desc">Open rate, CTR, bounces</div></div><div><span class="pill pill-green">Enabled</span></div><div class="metric-val up">↑ 7%</div><label class="toggle"><input type="checkbox" checked onchange="toggleMetric(this)"><div class="toggle-slider"></div></label></div>
+    </div>
+  </div>
+
+  <!-- GENERATE BAR -->
+  <div class="generate-bar">
+    <div class="generate-info">
+      <strong>Ready to generate</strong>
+      <span>Acme Corp · March 2025 · Executive Summary · PDF + Email</span>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn" onclick="showToast('💾','Draft saved','Report saved as draft')">Save Draft</button>
+      <button class="btn btn-gold" onclick="openGenerateModal()">⚡ Generate & Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: HISTORY
+══════════════════════════════════════════════ -->
+<div id="view-history" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div>
+      <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Report <em style="color:var(--gold);font-style:italic">History</em></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">All generated and scheduled reports</div>
+    </div>
+    <button class="btn" onclick="showToast('📥','CSV Export','Downloading...')">Export CSV</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>All Reports (24)</div>
+      <input style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:12px;outline:none;width:200px" placeholder="🔍 Search...">
+    </div>
+    <table class="table">
+      <thead><tr><th>Client</th><th>Period</th><th>Template</th><th>Open Rate</th><th>Status</th><th>Sent</th><th></th></tr></thead>
+      <tbody id="historyTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: SCHEDULE / AUTOMATIONS
+══════════════════════════════════════════════ -->
+<div id="view-schedule" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div>
+      <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Report <em style="color:var(--gold);font-style:italic">Automations</em></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">Set reports to send automatically on a schedule</div>
+    </div>
+    <button class="btn btn-gold" onclick="showToast('➕','New Automation','Automation wizard opening...')">+ New Automation</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>Active Automations</div></div>
+    <table class="table">
+      <thead><tr><th>Client</th><th>Frequency</th><th>Next Run</th><th>Template</th><th>Integrations</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Acme Corp<div class="sub">sarah@acme.com</div></td><td>Monthly</td><td>Apr 1 · 9am</td><td>Executive Summary</td><td>GA4 · Ads · Meta</td><td><span class="pill pill-gold">Scheduled</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit automation','Opening editor...')">Edit</button></td></tr>
+        <tr><td>TechStart Inc<div class="sub">hello@techstart.co</div></td><td>Weekly</td><td>Mar 31 · 8am</td><td>Quick Snapshot</td><td>GA4 · Mailchimp</td><td><span class="pill pill-gold">Scheduled</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit automation','Opening editor...')">Edit</button></td></tr>
+        <tr><td>Bloom Studio<div class="sub">info@bloom.io</div></td><td>Monthly</td><td>Apr 1 · 9am</td><td>Full Performance</td><td>GA4 · Meta</td><td><span class="pill pill-green">Active</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit automation','Opening editor...')">Edit</button></td></tr>
+        <tr><td>Nexus Digital<div class="sub">reports@nexus.io</div></td><td>Quarterly</td><td>Jul 1 · 9am</td><td>Executive Summary</td><td>GA4 · Ads</td><td><span class="pill pill-green">Active</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit automation','Opening editor...')">Edit</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: INTEGRATIONS
+══════════════════════════════════════════════ -->
+<div id="view-integrations" style="display:none">
+  <div style="margin-bottom:24px">
+    <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Data <em style="color:var(--gold);font-style:italic">Integrations</em></div>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px">Connect your data sources. Reports pull live data automatically.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>Connected Integrations</div></div>
+    <div class="card-body">
+      <div class="integration-list">
+        <div class="int-card connected">
+          <div class="int-icon" style="background:rgba(234,67,53,0.15)">📈</div>
+          <div><div class="int-name">Google Analytics 4</div><div class="int-sub">Connected · Last sync 2hrs ago</div></div>
+          <div class="int-action"><button class="btn-connect connected">✓ Connected</button></div>
+        </div>
+        <div class="int-card connected">
+          <div class="int-icon" style="background:rgba(66,133,244,0.15)">🎯</div>
+          <div><div class="int-name">Google Ads</div><div class="int-sub">Connected · Last sync 2hrs ago</div></div>
+          <div class="int-action"><button class="btn-connect connected">✓ Connected</button></div>
+        </div>
+        <div class="int-card connected">
+          <div class="int-icon" style="background:rgba(24,119,242,0.15)">📘</div>
+          <div><div class="int-name">Meta Ads</div><div class="int-sub">Connected · Last sync 4hrs ago</div></div>
+          <div class="int-action"><button class="btn-connect connected">✓ Connected</button></div>
+        </div>
+        <div class="int-card">
+          <div class="int-icon" style="background:rgba(255,232,31,0.1)">✉️</div>
+          <div><div class="int-name">Mailchimp</div><div class="int-sub">Not connected</div></div>
+          <div class="int-action"><button class="btn-connect" onclick="connectIntegration(this,'Mailchimp')">Connect →</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--blue)"></div>API Keys & Configuration</div></div>
+    <div class="card-body">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:20px;line-height:1.5">For production, replace these with your real API keys. Each key is stored encrypted in your database and never exposed to clients.</p>
+
+      <!-- ANTHROPIC -->
+      <div style="margin-bottom:18px;padding:16px;background:var(--gold-dim);border:1px solid var(--gold-border);border-radius:10px">
+        <div style="font-size:12px;font-family:'DM Mono',monospace;color:var(--gold);margin-bottom:10px;letter-spacing:0.5px">🤖 ANTHROPIC (CLAUDE AI) — AI Summaries</div>
+        <div class="api-field">
+          <div class="field"><label>API Key</label><input class="api-key-input" type="password" value="sk-ant-••••••••••••••••••••••" placeholder="sk-ant-..."></div>
+          <button class="btn btn-sm" onclick="testApiKey('Claude AI')">Test</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Get your key at: console.anthropic.com → API Keys</div>
+      </div>
+
+      <!-- SENDGRID -->
+      <div style="margin-bottom:18px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">
+        <div style="font-size:12px;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:10px;letter-spacing:0.5px">📧 SENDGRID — Email Delivery</div>
+        <div class="api-field">
+          <div class="field"><label>API Key</label><input class="api-key-input" type="password" placeholder="SG.••••••••••••••"></div>
+          <button class="btn btn-sm" onclick="testApiKey('SendGrid')">Test</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Get your key at: app.sendgrid.com → Settings → API Keys</div>
+      </div>
+
+      <!-- STRIPE -->
+      <div style="padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">
+        <div style="font-size:12px;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:10px;letter-spacing:0.5px">💳 STRIPE — Billing & Subscriptions</div>
+        <div class="api-field">
+          <div class="field"><label>Secret Key</label><input class="api-key-input" type="password" placeholder="sk_live_••••••••••••••"></div>
+          <button class="btn btn-sm" onclick="testApiKey('Stripe')">Test</button>
+        </div>
+        <div class="api-field">
+          <div class="field"><label>Webhook Secret</label><input class="api-key-input" type="password" placeholder="whsec_••••••••••••••"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">Get your keys at: dashboard.stripe.com → Developers → API Keys</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: CLIENTS
+══════════════════════════════════════════════ -->
+<div id="view-clients" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div>
+      <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Client <em style="color:var(--gold);font-style:italic">Management</em></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">Manage your clients and their report preferences</div>
+    </div>
+    <button class="btn btn-gold" onclick="showToast('➕','Add Client','Client form opening...')">+ Add Client</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>All Clients (5)</div></div>
+    <table class="table">
+      <thead><tr><th>Client</th><th>Services</th><th>Reports Sent</th><th>Next Report</th><th>Integrations</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Acme Corp<div class="sub">sarah@acme.com</div></td><td>SEO · PPC · Meta</td><td>12</td><td>Apr 1, 2025</td><td><span class="pill pill-green">GA4 · Ads · Meta</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit client','')">Edit</button></td></tr>
+        <tr><td>TechStart Inc<div class="sub">hello@techstart.co</div></td><td>Social · Email</td><td>8</td><td>Mar 31, 2025</td><td><span class="pill pill-green">GA4 · Mailchimp</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit client','')">Edit</button></td></tr>
+        <tr><td>Bloom Studio<div class="sub">info@bloom.io</div></td><td>SEO · Social</td><td>6</td><td>Apr 1, 2025</td><td><span class="pill pill-green">GA4 · Meta</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit client','')">Edit</button></td></tr>
+        <tr><td>Nexus Digital<div class="sub">reports@nexus.io</div></td><td>Full Suite</td><td>14</td><td>Jul 1, 2025</td><td><span class="pill pill-green">All</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit client','')">Edit</button></td></tr>
+        <tr><td>Summit Brands<div class="sub">cmo@summit.co</div></td><td>PPC</td><td>4</td><td>Apr 1, 2025</td><td><span class="pill pill-muted">GA4 · Ads</span></td><td><button class="btn btn-sm" onclick="showToast('✏️','Edit client','')">Edit</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: SETTINGS
+══════════════════════════════════════════════ -->
+<div id="view-settings" style="display:none">
+  <div style="margin-bottom:24px">
+    <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Account <em style="color:var(--gold);font-style:italic">Settings</em></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>Agency Branding (White-Label)</div></div>
+    <div class="card-body">
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="field"><label>Agency Name</label><input value="Apex Digital Agency"></div>
+        <div class="field"><label>Report From Name</label><input value="The Apex Team"></div>
+        <div class="field"><label>From Email</label><input value="reports@apexdigital.com"></div>
+        <div class="field"><label>Custom Domain (reports.yourdomain.com)</label><input placeholder="reports.apexdigital.com"></div>
+      </div>
+      <div class="field" style="margin-bottom:14px"><label>Logo URL</label><input placeholder="https://youragency.com/logo.png"></div>
+      <div class="form-grid form-grid-3">
+        <div class="field"><label>Brand Colour 1</label><input type="color" value="#c9a84c" style="height:42px;padding:4px 8px;cursor:pointer"></div>
+        <div class="field"><label>Brand Colour 2</label><input type="color" value="#0c0c0a" style="height:42px;padding:4px 8px;cursor:pointer"></div>
+        <div class="field"><label>Accent Colour</label><input type="color" value="#7a9ee8" style="height:42px;padding:4px 8px;cursor:pointer"></div>
+      </div>
+      <button class="btn btn-gold" style="margin-top:18px" onclick="showToast('✅','Settings saved','Branding updated')">Save Branding</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     VIEW: BILLING
+══════════════════════════════════════════════ -->
+<div id="view-billing" style="display:none">
+  <div style="margin-bottom:24px">
+    <div style="font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-0.5px">Billing & <em style="color:var(--gold);font-style:italic">Subscription</em></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot"></div>Current Plan</div></div>
+      <div class="card-body">
+        <div style="font-family:'Instrument Serif',serif;font-size:36px;margin-bottom:4px">Agency <span style="color:var(--gold)">$149<span style="font-size:18px">/mo</span></span></div>
+        <div style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace;margin-bottom:20px">Renews Apr 27, 2025</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>Clients used</span><span style="font-family:'DM Mono',monospace">5 / 25</span></div>
+          <div class="progress"><div class="progress-fill" style="width:20%"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>Reports this month</span><span style="font-family:'DM Mono',monospace">24 / unlimited</span></div>
+          <div class="progress"><div class="progress-fill" style="width:60%"></div></div>
+        </div>
+        <!-- STRIPE INTEGRATION POINT -->
+        <button class="btn btn-gold" onclick="showToast('💳','Stripe Portal','Redirecting to billing portal...')">Manage Billing (Stripe)</button>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:10px">Billing managed securely by Stripe</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><div class="dot" style="background:var(--blue)"></div>Upgrade Options</div></div>
+      <div class="card-body">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+          <div style="font-size:15px;font-weight:700">Enterprise</div>
+          <div style="font-family:'Instrument Serif',serif;font-size:28px;color:var(--gold);margin:4px 0">$399<span style="font-size:14px;color:var(--muted)">/mo</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">Unlimited clients · Custom AI persona · Full white-label · Dedicated manager</div>
+          <button class="btn" onclick="showToast('📞','Sales team','Connecting to sales team...')">Contact Sales →</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;font-family:'DM Mono',monospace">Need something custom? Email us at<br><span style="color:var(--gold)">hello@reportforge.io</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><div class="dot"></div>Invoice History</div></div>
+    <table class="table">
+      <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Mar 27, 2025</td><td>Agency Plan · Monthly</td><td>$149.00</td><td><span class="pill pill-green">Paid</span></td><td><button class="btn btn-sm" onclick="showToast('📄','Invoice','Downloading invoice PDF...')">PDF</button></td></tr>
+        <tr><td>Feb 27, 2025</td><td>Agency Plan · Monthly</td><td>$149.00</td><td><span class="pill pill-green">Paid</span></td><td><button class="btn btn-sm" onclick="showToast('📄','Invoice','Downloading invoice PDF...')">PDF</button></td></tr>
+        <tr><td>Jan 27, 2025</td><td>Agency Plan · Monthly</td><td>$149.00</td><td><span class="pill pill-green">Paid</span></td><td><button class="btn btn-sm" onclick="showToast('📄','Invoice','Downloading invoice PDF...')">PDF</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     GENERATE MODAL (PDF Preview + Send)
+══════════════════════════════════════════════ -->
+
+<div class="modal-overlay" id="generateModal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-title">Report Preview & Send</div>
+    <div class="modal-sub">Review the generated report before sending to your client</div>
+
+```
+<!-- PDF PREVIEW -->
+<div class="pdf-preview" id="pdfPreview">
+  <div class="pdf-header">
+    <div class="pdf-logo">ReportForge</div>
+    <div class="pdf-meta"><strong>Acme Corp</strong>March 2025 · Monthly Report</div>
+  </div>
+  <div class="pdf-body">
+    <div class="pdf-client">Acme Corp</div>
+    <div class="pdf-period">PERFORMANCE REPORT · MARCH 1–31, 2025</div>
+    <div class="pdf-kpis">
+      <div class="pdf-kpi"><div class="val">34%</div><div class="lbl">Traffic Growth</div><div class="chg">▲ organic</div></div>
+      <div class="pdf-kpi"><div class="val">4.2x</div><div class="lbl">ROAS</div><div class="chg">▲ 23% vs target</div></div>
+      <div class="pdf-kpi"><div class="val">247</div><div class="lbl">New Leads</div><div class="chg">▲ 12% MoM</div></div>
+      <div class="pdf-kpi"><div class="val">94%</div><div class="lbl">Email Open Rate</div><div class="chg">▲ 6% vs avg</div></div>
+    </div>
+    <div class="pdf-sectionlabel">AI Executive Summary</div>
+    <div class="pdf-summary" id="pdfSummaryText">March was a strong month for Acme Corp across all tracked channels. Organic traffic grew 34% month-on-month, driven primarily by new content published in the /blog section targeting mid-funnel keywords. PPC campaigns exceeded ROAS targets by 23%, with the new landing page variant outperforming the control by 18% on conversion rate. Email open rates remain well above the industry average at 94%, and 247 new leads were generated — 12% above the February figure. Recommended focus for April: expand the blog content strategy and increase PPC budget allocation to the top-performing ad groups.</div>
+    <div class="pdf-sectionlabel">Traffic Trend (Oct–Mar)</div>
+    <div class="pdf-bars" id="pdfBars"></div>
+  </div>
+  <div class="pdf-footer">
+    <div class="pdf-footer-txt">GENERATED BY REPORTFORGE · MARCH 27, 2025 · CONFIDENTIAL</div>
+    <div class="pdf-footer-brand">RF</div>
+  </div>
+</div>
+
+<div style="margin-top:20px;display:flex;gap:10px;justify-content:space-between;align-items:center">
+  <div style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace">Sending to: <span style="color:var(--text)">sarah@acme.com</span> · PDF attached</div>
+  <div style="display:flex;gap:10px">
+    <button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn" onclick="downloadPDF()">⬇ Download PDF</button>
+    <button class="btn btn-gold" onclick="sendReport()">📬 Send to Client</button>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- TOAST -->
+
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toastIcon">✅</div>
+  <div class="toast-body"><div class="toast-title" id="toastTitle">Done</div><div class="toast-sub" id="toastSub">Operation complete</div></div>
+</div>
+
+<script>
+// ─── VIEWS ──────────────────────────────────────────
+const views = ['dashboard','builder','history','schedule','integrations','clients','settings','billing'];
+const viewTitles = {dashboard:'Dashboard',builder:'Report Builder',history:'Report History',schedule:'Automations',integrations:'Integrations',clients:'Clients',settings:'Settings',billing:'Billing'};
+
+function showView(name, el) {
+  views.forEach(v => {
+    const el = document.getElementById('view-'+v);
+    if(el) el.style.display = 'none';
+  });
+  const target = document.getElementById('view-'+name);
+  if(target) target.style.display = 'block';
+  document.getElementById('topbarTitle').textContent = viewTitles[name] || name;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if(el) el.classList.add('active');
+}
+
+// ─── HISTORY TABLE ───────────────────────────────────
+const histData = [
+  {client:'Acme Corp',email:'sarah@acme.com',period:'Mar 2025',template:'Executive Summary',openRate:'96%',status:'sent',date:'Mar 27, 2025'},
+  {client:'TechStart Inc',email:'hello@techstart.co',period:'Mar Wk3',template:'Quick Snapshot',openRate:'91%',status:'sent',date:'Mar 24, 2025'},
+  {client:'Bloom Studio',email:'info@bloom.io',period:'Mar 2025',template:'Full Performance',openRate:'–',status:'scheduled',date:'Apr 1, 2025'},
+  {client:'Nexus Digital',email:'reports@nexus.io',period:'Q4 2024',template:'Executive Summary',openRate:'100%',status:'sent',date:'Jan 5, 2025'},
+  {client:'Summit Brands',email:'cmo@summit.co',period:'Mar 2025',template:'Quick Snapshot',openRate:'–',status:'draft',date:'–'},
+  {client:'Acme Corp',email:'sarah@acme.com',period:'Feb 2025',template:'Executive Summary',openRate:'92%',status:'sent',date:'Mar 1, 2025'},
+  {client:'TechStart Inc',email:'hello@techstart.co',period:'Feb 2025',template:'Quick Snapshot',openRate:'88%',status:'sent',date:'Mar 1, 2025'},
+];
+const statusClass = {sent:'pill-green',scheduled:'pill-gold',draft:'pill-muted'};
+const statusLabel = {sent:'Sent',scheduled:'Scheduled',draft:'Draft'};
+const tbody = document.getElementById('historyTbody');
+histData.forEach(r => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${r.client}<div class="sub">${r.email}</div></td><td>${r.period}</td><td>${r.template}</td><td style="font-family:'DM Mono',monospace;font-size:12px">${r.openRate}</td><td><span class="pill ${statusClass[r.status]}">${statusLabel[r.status]}</span></td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">${r.date}</td><td><button class="btn btn-sm" onclick="showToast('📄','View Report','Opening PDF...')">View</button></td>`;
+  tbody.appendChild(tr);
+});
+
+// ─── PDF PREVIEW BARS ────────────────────────────────
+const barData = [42,55,48,62,70,80];
+const barColors = ['#c9a84c','#c9a84c','#c9a84c','#c9a84c','#c9a84c','#7a9ee8'];
+const barsEl = document.getElementById('pdfBars');
+barData.forEach((h,i) => {
+  const b = document.createElement('div');
+  b.className = 'pdf-bar';
+  b.style.cssText = `height:${h}%;background:${barColors[i]};opacity:0.8`;
+  barsEl.appendChild(b);
+});
+
+// ─── MODAL ────────────────────────────────────────────
+function openGenerateModal() { document.getElementById('generateModal').classList.add('open'); }
+function closeModal() { document.getElementById('generateModal').classList.remove('open'); }
+document.getElementById('generateModal').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeModal(); });
+
+// ─── TOAST ────────────────────────────────────────────
+function showToast(icon,title,sub) {
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastSub').textContent = sub;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── METRIC TOGGLE ────────────────────────────────────
+function toggleMetric(input) {
+  const row = input.closest('.metric-row');
+  const pill = row.querySelector('.pill');
+  if(input.checked) { pill.className='pill pill-green'; pill.textContent='Enabled'; }
+  else { pill.className='pill pill-muted'; pill.textContent='Disabled'; }
+}
+
+// ─── CONNECT INTEGRATION ─────────────────────────────
+function connectIntegration(btn, name) {
+  btn.textContent = 'Connecting...';
+  btn.disabled = true;
+  // ── INTEGRATION POINT: Trigger OAuth flow for the integration ──
+  // Example for Mailchimp: window.location.href = '/auth/mailchimp'
+  setTimeout(() => {
+    btn.className = 'btn-connect connected';
+    btn.textContent = '✓ Connected';
+    btn.disabled = false;
+    showToast('✅', name + ' connected', 'Data will sync within the hour');
+  }, 1800);
+}
+
+// ─── TEST API KEY ─────────────────────────────────────
+function testApiKey(name) {
+  showToast('🔄', 'Testing ' + name + '...', 'Verifying API key');
+  setTimeout(() => showToast('✅', name + ' key valid', 'Connection successful'), 1500);
+}
+
+// ─── AI SUMMARY (Real Claude API Call) ────────────────
+async function generateAISummary() {
+  const btn = document.getElementById('aiBtn');
+  const textEl = document.getElementById('aiSummaryText');
+  const client = document.getElementById('b_client').value;
+  const notes = document.getElementById('customNotes').value;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Writing...';
+  textEl.classList.add('loading');
+  textEl.innerHTML = 'Claude is analysing the data and writing your summary...<span class="ai-cursor"></span>';
+
+  // Sample data to pass to Claude (in production, replace with real API data)
+  const reportData = {
+    client,
+    period: 'March 2025',
+    metrics: {
+      organicTraffic: { value: 13400, change: '+34%', vs: 'last month' },
+      ppcROAS: { value: '4.2x', change: '+23%', vs: 'target' },
+      leads: { value: 247, change: '+12%', vs: 'February' },
+      emailOpenRate: { value: '94%', change: '+6%', vs: 'industry average' },
+      socialReach: { value: 48200, change: '-3%', vs: 'last month' },
+    },
+    customNotes: notes || 'No additional notes.'
+  };
+
+  const prompt = `You are a professional digital marketing analyst writing a client report executive summary.
+
+Client: ${reportData.client}
+Period: ${reportData.period}
+Data:
+- Organic Traffic: ${reportData.metrics.organicTraffic.value} sessions (${reportData.metrics.organicTraffic.change} ${reportData.metrics.organicTraffic.vs})
+- PPC ROAS: ${reportData.metrics.ppcROAS.value} (${reportData.metrics.ppcROAS.change} ${reportData.metrics.ppcROAS.vs})
+- New Leads: ${reportData.metrics.leads.value} (${reportData.metrics.leads.change} vs ${reportData.metrics.leads.vs})
+- Email Open Rate: ${reportData.metrics.emailOpenRate.value} (${reportData.metrics.emailOpenRate.change} vs ${reportData.metrics.emailOpenRate.vs})
+- Social Reach: ${reportData.metrics.socialReach.value} (${reportData.metrics.socialReach.change} ${reportData.metrics.socialReach.vs})
+
+Agency notes to incorporate: ${reportData.customNotes}
+
+Write a 3–4 sentence professional executive summary for this client report. Be positive, specific, highlight the wins, acknowledge any dips briefly, and end with a forward-looking recommendation. Do NOT use bullet points — write in flowing prose. Sound like a confident human analyst, not an AI.`;
+
+  try {
+    // ── LIVE CLAUDE API CALL ──────────────────────────
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if(!response.ok) throw new Error('API error: ' + response.status);
+    const data = await response.json();
+    const summary = data.content?.[0]?.text || 'Could not generate summary.';
+
+    // Typewriter effect
+    textEl.classList.remove('loading');
+    textEl.textContent = '';
+    let i = 0;
+    const typewriter = setInterval(() => {
+      textEl.textContent += summary[i];
+      i++;
+      if(i >= summary.length) {
+        clearInterval(typewriter);
+        // Also update the PDF preview
+        document.getElementById('pdfSummaryText').textContent = summary;
+        showToast('🤖','AI Summary ready','Executive summary generated by Claude');
+      }
+    }, 14);
+
+  } catch(err) {
+    // Fallback for demo / when API key isn't set
+    const fallback = `March was an exceptional month for ${client}. Organic traffic surged 34% month-on-month, with PPC campaigns delivering a 4.2x ROAS — 23% above target. Email engagement remained well above the industry benchmark at a 94% open rate, and 247 new leads were generated, a 12% improvement over February. For April, we recommend scaling the top-performing PPC ad groups and doubling down on the content strategy that's been driving organic growth.`;
+    textEl.classList.remove('loading');
+    textEl.textContent = '';
+    let i = 0;
+    const typewriter = setInterval(() => {
+      textEl.textContent += fallback[i]; i++;
+      if(i >= fallback.length) {
+        clearInterval(typewriter);
+        document.getElementById('pdfSummaryText').textContent = fallback;
+        showToast('🤖','AI Summary ready','(Add your Anthropic API key for live generation)');
+      }
+    }, 12);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔄 Regenerate';
+}
+
+// ─── SEND REPORT ─────────────────────────────────────
+function sendReport() {
+  closeModal();
+  showToast('📬','Sending report...','Building PDF for Acme Corp');
+  setTimeout(() => {
+    showToast('✅','Report sent!','Delivered to sarah@acme.com · PDF attached');
+  }, 2000);
+  // ── INTEGRATION POINT: Call your backend to:
+  // 1. Generate the PDF (puppeteer / wkhtmltopdf / jsPDF)
+  // 2. Send via SendGrid: POST /api/send-report
+  // 3. Log the send in your database
+}
+
+// ─── DOWNLOAD PDF ─────────────────────────────────────
+function downloadPDF() {
+  showToast('⬇️','Preparing PDF','Generating your report...');
+  // ── INTEGRATION POINT: Use html2pdf.js, jsPDF, or call backend ──
+  // Example: html2pdf().from(document.getElementById('pdfPreview')).save('report.pdf');
+  setTimeout(() => showToast('✅','PDF Ready','(Integrate html2pdf.js or backend PDF renderer for real export)'), 1500);
+}
+</script>
+
+</body>
+</html>
